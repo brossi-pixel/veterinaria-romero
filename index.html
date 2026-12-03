@@ -136,7 +136,19 @@ body.guardando .btn, body.guardando button { pointer-events:none; opacity:.6; }
 </head>
 <body>
 
-<div id="app-main">
+<div id="login-screen">
+  <div class="login-card">
+    <img src="" data-logo alt="Veterinaria Romero">
+    <h1>Veterinaria Romero</h1>
+    <p>Sistema de gestión mutualismo</p>
+    <input type="password" id="login-pass" placeholder="Contraseña" autocomplete="current-password"
+      onkeydown="if(event.key==='Enter')ingresar()" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:16px;margin-bottom:12px">
+    <button class="btn btn-primary" id="login-btn" onclick="ingresar()" style="width:100%;padding:12px;font-size:15px">Ingresar</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<div id="app-main" style="display:none">
 
 <div class="app">
   <div class="header">
@@ -152,6 +164,7 @@ body.guardando .btn, body.guardando button { pointer-events:none; opacity:.6; }
     <div class="header-right">
       <div class="mes" id="mes-actual"></div>
       <span class="sync-status sync-ok" id="sync-status">● Conectando…</span>
+      <div class="user-box"><button onclick="salir()">Salir</button></div>
     </div>
   </div>
 
@@ -482,6 +495,7 @@ body.guardando .btn, body.guardando button { pointer-events:none; opacity:.6; }
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, deleteDoc, doc, query, orderBy, updateDoc, setDoc, getDoc, runTransaction, writeBatch } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAxDsUtsZMCrSyUIwYtwgKkl_ywsfe752s",
@@ -506,6 +520,9 @@ try {
 } catch (e) {
   db = initializeFirestore(app, {});
 }
+
+const auth = getAuth(app);
+const CUENTA = 'app@veterinariaromero.uy';   // cuenta única de la veterinaria (creada en Firebase)
 
 let socios = [], cobros = [], reciboActual = null, perfilActual = null, mascIdx = 0;
 let socioAtrasado = null;
@@ -1446,7 +1463,37 @@ window.exportarExcel = function() {
 const now=new Date();
 $('mes-actual').textContent=MESES[now.getMonth()]+' '+now.getFullYear();
 $('n-fecha').value=hoyISO();
-initData();
+window.ingresar = async function() {
+  const pwd = $('login-pass').value;
+  $('login-error').textContent = '';
+  if (!pwd) { $('login-error').textContent = 'Ingresá la contraseña.'; return; }
+  $('login-btn').disabled = true;
+  try { await signInWithEmailAndPassword(auth, CUENTA, pwd); $('login-pass').value = ''; }
+  catch (e) {
+    const c = e.code || '';
+    $('login-error').textContent =
+      (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) ? 'Contraseña incorrecta.' :
+      c.includes('too-many-requests') ? 'Demasiados intentos. Esperá unos minutos.' :
+      c.includes('network') ? 'Sin conexión a internet.' : 'No se pudo ingresar: ' + e.message;
+  } finally { $('login-btn').disabled = false; }
+};
+window.salir = async function() {
+  if (!confirm('¿Cerrar sesión en este dispositivo? Para volver a entrar vas a necesitar la contraseña.')) return;
+  desbloqueado = false;
+  await signOut(auth);
+};
+onAuthStateChanged(auth, user => {
+  detenerDatos();
+  if (user) {
+    $('login-screen').style.display = 'none';
+    $('app-main').style.display = 'block';
+    initData();
+  } else {
+    $('app-main').style.display = 'none';
+    $('login-screen').style.display = 'flex';
+    setTimeout(() => $('login-pass')?.focus(), 50);
+  }
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
