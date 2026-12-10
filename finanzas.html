@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finanzas · Veterinaria Romero</title>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: libro de caja serio y claro, para usar todos los días
+   IDEA: un horario suizo de caja: cifras grandes colgando a la izquierda, reglas negras
+   PICTURE: el formulario del día y los saldos grandes de caja y banco arriba
+   COLOUR and TYPE: blanco, negro, rojo señal #e4002b, un gris; Archivo ancho 800 + Archivo
+   LAYOUT: borde izquierdo estricto, regla gruesa arriba, pestañas Día / Mes / Año / Movimientos / Ajustes */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#dcdcdc,#2c2c2c);--red:light-dark(#e4002b,#ff4d6a);--soft:light-dark(#f4f4f4,#1a1a1a);--ok:light-dark(#111,#f2f2f2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,.big{font-stretch:112%;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+.scroll{overflow-x:auto}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:0}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+#login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+#login .c{width:100%;max-width:360px;border-top:10px solid var(--ink);padding-top:20px}
+#login h1{font-size:34px;margin-bottom:6px}#login p{color:var(--mut);margin:0 0 18px}
+#login input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;margin-bottom:10px}
+#login button{width:100%;background:var(--ink);color:var(--bg);border:0;font-weight:700;cursor:pointer}
+#lErr{color:var(--red);min-height:22px;margin-top:8px;font-size:14px}
+#app{display:none}
+.hd a{color:var(--mut);font-size:14px}
+</style>
+<div id="login"><form class="c" id="lf"><h1 class="big">Finanzas</h1><p>Veterinaria Romero. Misma contraseña que el sistema del mutualismo.</p>
+<input type="password" id="lPass" placeholder="Contraseña" autocomplete="current-password"><button id="lBtn" type="submit">Ingresar</button><div id="lErr"></div></form></div>
+<div id="app">
+<style>
+.top{border-top:10px solid var(--ink)}
+.hd{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+.hd h1{font-size:clamp(30px,5vw,48px)}.hd p{margin:6px 0 0;color:var(--mut)}
+.sal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:24px;border-top:2px solid var(--ink)}
+.sal div{padding:14px 16px 14px 0;border-right:1px solid var(--line)}.sal div:last-child{border:0;padding-left:16px}.sal div:nth-child(2){padding-left:16px}
+.sal span{display:block;color:var(--mut);font-size:14px}.sal b{font-stretch:112%;font-weight:800;font-size:clamp(22px,4vw,38px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--red)}
+.tabs{display:flex;flex-wrap:wrap;gap:0;margin-top:22px;border-bottom:2px solid var(--ink)}
+.tabs a{padding:12px 16px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+.msg{margin-top:14px;padding:12px 14px;background:var(--soft);border-left:4px solid var(--red);display:none}
+@media(max-width:600px){.sal{grid-template-columns:1fr}.sal div,.sal div:nth-child(2),.sal div:last-child{border:0;border-bottom:1px solid var(--line);padding:10px 0}}
+</style>
+<header class="band top">
+  <div class="hd">
+    <div><h1>Finanzas de la veterinaria</h1><p>Caja, banco y ventas del día. <a href="./">Ir al mutualismo</a> · <a href="#" id="salir">Cerrar sesión</a></p></div>
+    <label style="display:flex;gap:8px;align-items:center">Mes
+      <select id="mes"></select></label>
+  </div>
+  <div class="sal">
+    <div><span>Saldo en caja hoy</span><b id="sCaja">—</b></div>
+    <div><span>Saldo en banco hoy</span><b id="sBanco">—</b></div>
+    <div><span id="lRes">Resultado del mes</span><b id="sRes">—</b></div>
+  </div>
+  <nav class="tabs scroll" id="tabs">
+    <a href="#dia">Día</a><a href="#mes-vista">Mes</a><a href="#anio">Año</a><a href="#movimientos">Movimientos</a><a href="#ajustes">Ajustes</a>
+  </nav>
+  <div class="msg" id="msg"></div>
+</header>
+<style>
+.view{display:none}.view.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+h2{font-size:clamp(22px,3vw,30px);margin-bottom:14px}
+.f{display:grid;gap:12px}.f label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.f input,.f select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;width:100%}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.btn{background:var(--ink);color:var(--bg);border:0;padding:10px 18px;font-weight:700;cursor:pointer}
+.btn.l{background:transparent;color:var(--ink);border:1px solid var(--ink)}.btn.r{background:var(--red);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.box{border-top:2px solid var(--ink);padding-top:14px;margin-bottom:28px}
+table{width:100%;border-collapse:collapse}th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px 6px;border-bottom:2px solid var(--ink)}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+tr.edit{cursor:pointer}tr.edit:hover td{background:var(--soft)}
+.tag{font-size:13px;color:var(--mut)}.x{background:none;border:0;color:var(--red);cursor:pointer;min-height:32px;padding:0 6px;font-weight:700}
+.bars .b{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 8em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.bars .t{height:14px;background:var(--soft)}.bars .t i{display:block;height:100%;background:var(--ink)}.bars .t i.r{background:var(--red)}
+@media(max-width:520px){.bars .b{grid-template-columns:minmax(0,1fr) 7em}.bars .t{grid-column:1/-1;order:3}}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-bottom:28px}
+.kp div{padding:12px 12px 12px 0}.kp span{display:block;font-size:14px;color:var(--mut)}.kp b{font-size:clamp(18px,2.6vw,26px);font-stretch:112%;font-weight:800;white-space:nowrap}
+@media(max-width:700px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.empty{color:var(--mut);padding:14px 0}
+</style>
+<main class="band">
+<section class="view" id="v-dia">
+  <div class="msg" id="inicio" style="margin:0 0 20px"><b>Primer paso:</b> cargá cuánto efectivo hay en caja y cuánto hay en el banco hoy. <a href="#ajustes">Ir a saldos iniciales</a></div>
+  <div class="grid2">
+    <div>
+      <h2>Cargar el día</h2>
+      <div class="f box">
+        <label>Fecha<input type="date" id="fDia"></label>
+        <div class="row2">
+          <label>Ventas en efectivo<input type="number" inputmode="decimal" id="vEf" min="0" step="any"></label>
+          <label>Ventas por POS<input type="number" inputmode="decimal" id="vPos" min="0" step="any"></label>
+        </div>
+        <div class="btns"><button class="btn" id="gV">Guardar ventas</button><span class="tag" id="vOk" style="align-self:center"></span></div>
+      </div>
+      <h2 id="mTit">Nuevo movimiento</h2>
+      <form class="f box" id="fm">
+        <label>Tipo<select id="mTipo"></select></label>
+        <label>Concepto<input id="mCon" list="cons" autocomplete="off" placeholder="Ej.: proveedor, sueldo, UTE"></label>
+        <datalist id="cons"></datalist>
+        <div class="row2">
+          <label>Categoría<select id="mCat"></select></label>
+          <label>Monto<input type="number" inputmode="decimal" id="mMon" min="0" step="any"></label>
+        </div>
+        <div class="btns"><button class="btn" type="submit" id="mGo">Agregar</button><button class="btn l" type="button" id="mCan" hidden>Cancelar</button><button class="btn r" type="button" id="mDel" hidden>Borrar</button></div>
+      </form>
+    </div>
+    <div>
+      <h2 id="dTit">Movimientos del día</h2>
+      <div class="kp" id="dKp"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Tipo</th><th>Concepto</th><th>Categoría</th><th class="num">Monto</th></tr></thead><tbody id="dTb"></tbody></table></div>
+      <p class="tag">Tocá un movimiento para corregirlo o borrarlo.</p>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-mes">
+  <h2 id="mesTit">Mes</h2>
+  <div class="kp" id="mKp"></div>
+  <style>.ci{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.ci .c{display:grid;gap:8px}.ci .l{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}.ci input{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;width:100%}@media(max-width:600px){.ci{grid-template-columns:1fr}}</style>
+  <div class="box">
+    <h2 style="font-size:20px">Cierre del mes</h2>
+    <p class="tag" id="ciTxt">Al terminar el mes contá la caja y mirá el banco. Si no coincide con lo que da el programa, se registra la diferencia y el mes siguiente arranca desde lo real.</p>
+    <div class="ci">
+      <div class="c"><div class="l"><span>Caja según el programa</span><b class="num" id="ciCC">—</b></div><label class="tag">Efectivo real contado<input type="number" inputmode="decimal" step="any" id="ciRC"></label><div class="l"><span>Diferencia de caja</span><b class="num" id="ciDC">—</b></div></div>
+      <div class="c"><div class="l"><span>Banco según el programa</span><b class="num" id="ciCB">—</b></div><label class="tag">Saldo real en banco<input type="number" inputmode="decimal" step="any" id="ciRB"></label><div class="l"><span>Diferencia de banco</span><b class="num" id="ciDB">—</b></div></div>
+    </div>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="ciGo">Cerrar mes y ajustar saldos</button><button class="btn l" id="ciDel" hidden>Deshacer cierre</button><span class="tag" id="ciOk" style="align-self:center"></span></div>
+  </div>
+  <div class="grid2">
+    <div class="box"><h2 style="font-size:20px">Gastos por categoría</h2><div class="bars" id="mCats"></div>
+      <h2 style="font-size:20px;margin-top:24px">Mayores gastos por concepto</h2><div class="bars" id="mTop"></div></div>
+    <div class="box">
+      <div class="btns" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="font-size:20px;margin:0">Día por día</h2><button class="btn l" id="cpy">Copiar para Excel</button></div>
+      <div class="scroll"><table><thead><tr><th>Fecha</th><th class="num">Efectivo</th><th class="num">POS</th><th class="num">Venta total</th><th class="num">Gastos caja</th><th class="num">Banco → caja</th><th class="num">Gastos banco</th></tr></thead><tbody id="mTb"></tbody><tfoot id="mTf"></tfoot></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-anio">
+  <h2 id="aTit">Año</h2>
+  <div class="kp" id="aKp"></div>
+  <div class="box"><div class="scroll"><table><thead><tr><th>Mes</th><th class="num">Ventas</th><th class="num">Gastos</th><th class="num">Personales</th><th class="num">Resultado</th><th style="width:40%">Ventas (negro) y gastos (rojo)</th></tr></thead><tbody id="aTb"></tbody><tfoot id="aTf"></tfoot></table></div></div>
+</section>
+
+<section class="view" id="v-mov">
+  <h2>Movimientos</h2>
+  <div class="f" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:16px">
+    <label>Buscar<input id="qTx" placeholder="Concepto"></label>
+    <label>Categoría<select id="qCat"></select></label>
+    <label>Tipo<select id="qTipo"></select></label>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Categoría</th><th class="num">Monto</th></tr></thead><tbody id="qTb"></tbody><tfoot id="qTf"></tfoot></table></div>
+</section>
+
+<section class="view" id="v-aj">
+  <div class="grid2">
+    <div>
+      <h2>Saldos iniciales</h2>
+      <p class="tag">El punto de partida: cuánto efectivo había en caja y cuánto en el banco al empezar a usar el programa. Se carga una sola vez; las diferencias de cada mes se corrigen con el cierre del mes.</p>
+      <div class="f box">
+        <label>Desde la fecha<input type="date" id="cDesde"></label>
+        <div class="row2"><label>Efectivo en caja<input type="number" step="any" id="cCaja"></label><label>Saldo en banco<input type="number" step="any" id="cBanco"></label></div>
+        <div class="btns"><button class="btn" id="gC">Guardar saldos</button><span class="tag" id="cOk" style="align-self:center"></span></div>
+      </div>
+    </div>
+    <div>
+      <h2>Respaldo</h2>
+      <p class="tag">Descargá todos los datos en un archivo y guardalo en el pendrive. Si algún día se pierde algo, se restaura desde ese archivo.</p>
+      <div class="btns box"><button class="btn l" id="bak">Descargar respaldo</button><button class="btn l" id="imp">Restaurar respaldo</button><input type="file" id="impF" accept=".json,application/json" hidden><span class="tag" id="iOk" style="align-self:center"></span><span class="tag" id="bOk" style="align-self:center"></span></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc, setDoc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
+const fbApp = initializeApp({apiKey:"AIzaSyAxDsUtsZMCrSyUIwYtwgKkl_ywsfe752s",authDomain:"veterina-romero.firebaseapp.com",projectId:"veterina-romero",storageBucket:"veterina-romero.firebasestorage.app",messagingSenderId:"662524284862",appId:"1:662524284862:web:30728ce0fcc38e4a9ab3ef"});
+let fdb; try{ fdb=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}) }catch(e){ fdb=initializeFirestore(fbApp,{}) }
+const auth=getAuth(fbApp); const CUENTA='app@veterinariaromero.uy';
+const COL={ventas:'fin_ventas',movs:'fin_movs',config:'fin_config',cierres:'fin_cierres'};
+const ref=p=>{const[c,id]=p.split('/');return doc(fdb,COL[c],id)};
+{
+const $=id=>document.getElementById(id);
+const TIPOS={egreso_caja:'Gasto en efectivo (caja)',egreso_banco:'Gasto por banco',banco_a_caja:'Retiro del banco para caja',caja_a_banco:'Depósito de caja al banco',ingreso_caja:'Otro ingreso a caja',ingreso_banco:'Otro ingreso al banco'};
+const CATS=['Proveedores','Sueldos','Impuestos y aportes','Servicios','Gastos del local','Honorarios','Bancos y comisiones','Gastos personales / familia','Otros'];
+const PERS='Gastos personales / familia';
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=n=>'$ '+Math.round(n||0).toLocaleString('es-UY');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const sinCat=t=>t==='banco_a_caja'||t==='caja_a_banco';
+const isGasto=t=>t==='egreso_caja'||t==='egreso_banco';
+
+let S={ventas:{},movs:{},cfg:{},cierres:{}};
+let db=null,loaded={v:false,m:false},editId=null,local=false;
+let curMes=today().slice(0,7);
+
+function msg(t){const m=$('msg');m.textContent=t;m.style.display=t?'block':'none'}
+
+// selects
+$('mTipo').innerHTML=Object.entries(TIPOS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('mCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('qCat').innerHTML='<option value="">Todas</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
+$('qTipo').innerHTML='<option value="">Todos</option>'+Object.entries(TIPOS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('fDia').value=today();
+
+function meses(){
+  const set=new Set([curMes,today().slice(0,7)]);
+  Object.keys(S.ventas).forEach(f=>set.add(f.slice(0,7)));Object.values(S.movs).forEach(m=>set.add(m.fecha.slice(0,7)));
+  const l=[...set].sort().reverse();
+  $('mes').innerHTML=l.map(m=>`<option value="${m}"${m===curMes?' selected':''}>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
+}
+
+const finMes=m=>{const[y,mm]=m.split('-');return m+'-'+String(new Date(+y,+mm,0).getDate()).padStart(2,'0')};
+function saldos(hasta,sinCierre){
+  const c=S.cfg,d=c.desde||'0000';let caja=+c.saldoCaja||0,banco=+c.saldoBanco||0;
+  for(const[m,k]of Object.entries(S.cierres)){const f=finMes(m);if(m===sinCierre||f<d||f>hasta)continue;caja+=+k.ajCaja||0;banco+=+k.ajBanco||0}
+  for(const v of Object.values(S.ventas)){if(v.fecha<d||v.fecha>hasta)continue;caja+=+v.efectivo||0;banco+=+v.pos||0}
+  for(const m of Object.values(S.movs)){if(m.fecha<d||m.fecha>hasta)continue;const a=+m.monto||0;
+    if(m.tipo==='egreso_caja')caja-=a;else if(m.tipo==='egreso_banco')banco-=a;else if(m.tipo==='ingreso_caja')caja+=a;else if(m.tipo==='ingreso_banco')banco+=a;
+    else if(m.tipo==='banco_a_caja'){banco-=a;caja+=a}else if(m.tipo==='caja_a_banco'){caja-=a;banco+=a}}
+  return{caja,banco};
+}
+function resumen(pref){
+  let ef=0,pos=0,gas=0,per=0,ing=0;const cats={},con={};
+  for(const v of Object.values(S.ventas))if(v.fecha.startsWith(pref)){ef+=+v.efectivo||0;pos+=+v.pos||0}
+  for(const m of Object.values(S.movs)){if(!m.fecha.startsWith(pref))continue;const a=+m.monto||0;
+    if(isGasto(m.tipo)){const c=m.categoria||'Otros';if(c===PERS)per+=a;else gas+=a;cats[c]=(cats[c]||0)+a;const k=(m.concepto||'').trim().toLowerCase();con[k]=con[k]||{n:m.concepto,a:0};con[k].a+=a}
+    else if(m.tipo==='ingreso_caja'||m.tipo==='ingreso_banco')ing+=a}
+  return{ef,pos,venta:ef+pos,gas,per,ing,res:ef+pos+ing-gas,cats,con};
+}
+const setN=(el,n)=>{el.textContent=fm(n);el.classList.toggle('neg',n<0)};
+const kp=a=>a.map(([l,n,neg])=>`<div><span>${l}</span><b class="${neg&&n<0?'neg':''}">${fm(n)}</b></div>`).join('');
+function bars(obj,red){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const mx=e[0]?.[1]||1;
+  return e.length?e.map(([k,v])=>`<div class="b"><span>${esc(k)}</span><div class="t"><i class="${red?'r':''}" style="width:${(v/mx*100).toFixed(1)}%"></i></div><span class="num">${fm(v)}</span></div>`).join(''):'<p class="empty">Sin gastos cargados.</p>'}
+
+function renderTop(){
+  $('inicio').style.display=S.cfg.desde?'none':'block';const s=saldos(today());setN($('sCaja'),s.caja);setN($('sBanco'),s.banco);
+  const r=resumen(curMes);$('lRes').textContent='Resultado de '+MESES[+curMes.slice(5)-1].toLowerCase();setN($('sRes'),r.res);
+  meses();
+}
+function renderDia(){
+  const f=$('fDia').value||today(),v=S.ventas[f]||{};
+  if(document.activeElement!==$('vEf'))$('vEf').value=v.efectivo||'';
+  if(document.activeElement!==$('vPos'))$('vPos').value=v.pos||'';
+  const ms=Object.entries(S.movs).filter(([,m])=>m.fecha===f).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+  const d=new Date(f+'T12:00');$('dTit').textContent='Movimientos del '+d.toLocaleDateString('es-UY',{weekday:'long',day:'numeric',month:'long'});
+  let gc=0,gb=0;ms.forEach(([,m])=>{if(m.tipo==='egreso_caja')gc+=+m.monto;if(m.tipo==='egreso_banco')gb+=+m.monto});
+  $('dKp').innerHTML=kp([['Venta total',(+v.efectivo||0)+(+v.pos||0)],['Gastos caja',gc],['Gastos banco',gb],['Saldo caja al cierre',saldos(f).caja,1]]);
+  $('dTb').innerHTML=ms.length?ms.map(([id,m])=>`<tr class="edit" data-id="${esc(id)}"><td>${TIPOS[m.tipo]||esc(m.tipo)}</td><td>${esc(m.concepto)}</td><td>${esc(m.categoria)}</td><td class="num">${fm(m.monto)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Todavía no hay movimientos este día.</td></tr>';
+}
+function renderMes(){
+  const r=resumen(curMes),[y,mm]=curMes.split('-');$('mesTit').textContent=MESES[+mm-1]+' '+y;
+  $('mKp').innerHTML=kp([['Venta total',r.venta],['Gastos del negocio',r.gas],['Gastos personales',r.per],['Resultado',r.res,1]]);
+  renderCierre();
+  $('mCats').innerHTML=bars(r.cats);
+  const top={};Object.values(r.con).sort((a,b)=>b.a-a.a).slice(0,8).forEach(c=>top[c.n]=c.a);$('mTop').innerHTML=bars(top,1);
+  const dias=new Date(+y,+mm,0).getDate();let rows=[],T=[0,0,0,0,0,0];
+  for(let i=1;i<=dias;i++){const f=curMes+'-'+String(i).padStart(2,'0'),v=S.ventas[f]||{};let gc=0,bc=0,gb=0;
+    for(const m of Object.values(S.movs))if(m.fecha===f){if(m.tipo==='egreso_caja')gc+=+m.monto;else if(m.tipo==='banco_a_caja')bc+=+m.monto;else if(m.tipo==='egreso_banco')gb+=+m.monto}
+    const r6=[+v.efectivo||0,+v.pos||0,(+v.efectivo||0)+(+v.pos||0),gc,bc,gb];if(!r6.some(Boolean))continue;r6.forEach((n,j)=>T[j]+=n);rows.push([f,r6])}
+  $('mTb').innerHTML=rows.length?rows.map(([f,r6])=>`<tr class="edit" data-f="${f}"><td>${+f.slice(8)}/${+mm}</td>${r6.map(n=>`<td class="num">${n?fm(n):''}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="7" class="empty">No hay nada cargado en este mes.</td></tr>';
+  $('mTf').innerHTML=rows.length?`<tr><td>Total</td>${T.map(n=>`<td class="num">${fm(n)}</td>`).join('')}</tr>`:'';
+  $('mesRows')?.remove();window._rows=rows;
+}
+function renderAnio(){
+  const y=curMes.slice(0,4);$('aTit').textContent='Año '+y;let A={venta:0,gas:0,per:0,res:0};
+  const rs=MESES.map((n,i)=>{const r=resumen(y+'-'+String(i+1).padStart(2,'0'));A.venta+=r.venta;A.gas+=r.gas;A.per+=r.per;A.res+=r.res;return[n,r]});
+  const mx=Math.max(1,...rs.map(([,r])=>Math.max(r.venta,r.gas+r.per)));
+  $('aKp').innerHTML=kp([['Ventas del año',A.venta],['Gastos del negocio',A.gas],['Gastos personales',A.per],['Resultado',A.res,1]]);
+  $('aTb').innerHTML=rs.map(([n,r])=>`<tr><td>${n}</td><td class="num">${r.venta?fm(r.venta):''}</td><td class="num">${r.gas?fm(r.gas):''}</td><td class="num">${r.per?fm(r.per):''}</td><td class="num ${r.res<0?'neg':''}">${r.venta||r.gas?fm(r.res):''}</td><td><div class="bars"><div class="t" style="margin-bottom:3px"><i style="width:${(r.venta/mx*100).toFixed(1)}%"></i></div><div class="t"><i class="r" style="width:${((r.gas+r.per)/mx*100).toFixed(1)}%"></i></div></div></td></tr>`).join('');
+  $('aTf').innerHTML=`<tr><td>Total</td><td class="num">${fm(A.venta)}</td><td class="num">${fm(A.gas)}</td><td class="num">${fm(A.per)}</td><td class="num ${A.res<0?'neg':''}">${fm(A.res)}</td><td></td></tr>`;
+}
+function renderMov(){
+  const q=$('qTx').value.trim().toLowerCase(),c=$('qCat').value,t=$('qTipo').value;
+  const l=Object.entries(S.movs).filter(([,m])=>m.fecha.startsWith(curMes)&&(!q||(m.concepto||'').toLowerCase().includes(q))&&(!c||m.categoria===c)&&(!t||m.tipo===t)).sort((a,b)=>a[1].fecha<b[1].fecha?-1:a[1].fecha>b[1].fecha?1:(a[1].ts||0)-(b[1].ts||0));
+  $('qTb').innerHTML=l.length?l.map(([id,m])=>`<tr class="edit" data-id="${esc(id)}"><td>${+m.fecha.slice(8)}/${+m.fecha.slice(5,7)}</td><td>${TIPOS[m.tipo]||''}</td><td>${esc(m.concepto)}</td><td>${esc(m.categoria)}</td><td class="num">${fm(m.monto)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No hay movimientos con ese filtro en este mes.</td></tr>';
+  $('qTf').innerHTML=l.length?`<tr><td colspan="4">Total (${l.length})</td><td class="num">${fm(l.reduce((s,[,m])=>s+(+m.monto||0),0))}</td></tr>`:'';
+}
+function renderCierre(){
+  const f=finMes(curMes),k=S.cierres[curMes],s=saldos(f,curMes),act=document.activeElement;
+  setN($('ciCC'),s.caja);setN($('ciCB'),s.banco);
+  if(act!==$('ciRC'))$('ciRC').value=k?k.realCaja:'';if(act!==$('ciRB'))$('ciRB').value=k?k.realBanco:'';
+  const dc=$('ciRC').value===''?null:+$('ciRC').value-s.caja,dB=$('ciRB').value===''?null:+$('ciRB').value-s.banco;
+  $('ciDC').textContent=dc==null?'—':(dc>0?'+ ':'')+fm(dc);$('ciDC').classList.toggle('neg',dc<0);
+  $('ciDB').textContent=dB==null?'—':(dB>0?'+ ':'')+fm(dB);$('ciDB').classList.toggle('neg',dB<0);
+  $('ciDel').hidden=!k;$('ciGo').textContent=k?'Rehacer cierre':'Cerrar mes y ajustar saldos';
+  $('ciOk').textContent=k?'Mes cerrado el '+new Date(k.ts).toLocaleDateString('es-UY')+'.':'';
+  $('ciGo').disabled=!S.cfg.desde;if(!S.cfg.desde)$('ciOk').textContent='Primero cargá los saldos iniciales en Ajustes.';
+}
+function renderAj(){const c=S.cfg;if(document.activeElement?.closest?.('#v-aj'))return;$('cDesde').value=c.desde||today();$('cCaja').value=c.saldoCaja??'';$('cBanco').value=c.saldoBanco??'';
+  }
+function renderCons(){const m={};Object.values(S.movs).forEach(x=>{if(x.concepto&&!sinCat(x.tipo))m[x.concepto.trim()]=1});$('cons').innerHTML=Object.keys(m).sort().map(c=>`<option value="${esc(c)}">`).join('')}
+function render(){renderTop();renderDia();renderMes();renderAnio();renderMov();renderAj();renderCons()}
+
+// routing
+const VIEWS={dia:'v-dia','mes-vista':'v-mes',anio:'v-anio',movimientos:'v-mov',ajustes:'v-aj'};
+function route(){const h=location.hash.slice(1);const k=VIEWS[h]?h:'dia';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===VIEWS[k]));
+  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+k))}
+addEventListener('hashchange',route);route();
+
+// writes
+async function put(path,data){await setDoc(ref(path),data)}
+async function del(path){await deleteDoc(ref(path))}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+$('fDia').addEventListener('change',()=>{$('vEf').value='';$('vPos').value='';resetForm();curMes=$('fDia').value.slice(0,7);render()});
+$('gV').addEventListener('click',async()=>{const f=$('fDia').value;if(!f)return;
+  try{await put('ventas/'+f,{fecha:f,efectivo:+$('vEf').value||0,pos:+$('vPos').value||0});$('vOk').textContent='Guardado.'}catch(e){$('vOk').textContent='No se pudo guardar.'}
+  setTimeout(()=>$('vOk').textContent='',2500)});
+function syncCat(){const t=$('mTipo').value;$('mCat').disabled=sinCat(t);if(t==='banco_a_caja'&&!$('mCon').value)$('mCon').value='Retiro del banco para caja';if(t==='caja_a_banco'&&!$('mCon').value)$('mCon').value='Depósito en el banco'}
+$('mTipo').addEventListener('change',syncCat);
+$('mCon').addEventListener('change',()=>{const c=$('mCon').value.trim().toLowerCase();let best=null;
+  for(const m of Object.values(S.movs))if((m.concepto||'').trim().toLowerCase()===c&&m.categoria&&(!best||m.fecha>=best.fecha))best=m;
+  if(best){$('mCat').value=best.categoria;if(isGasto(best.tipo)&&isGasto($('mTipo').value))$('mTipo').value=best.tipo}});
+function resetForm(){editId=null;$('fm').reset();$('mTit').textContent='Nuevo movimiento';$('mGo').textContent='Agregar';$('mCan').hidden=true;$('mDel').hidden=true;$('mDel').textContent='Borrar';syncCat()}
+$('fm').addEventListener('submit',async e=>{e.preventDefault();const a=+$('mMon').value,t=$('mTipo').value,c=$('mCon').value.trim();
+  if(!a||a<=0||!c){$('mMon').focus();return}
+  const old=editId?S.movs[editId]:null;
+  const m={fecha:old?old.fecha:$('fDia').value,tipo:t,concepto:c,categoria:sinCat(t)?'':$('mCat').value,monto:a,ts:old?.ts||Date.now()};
+  try{await put('movs/'+(editId||nid()),m);resetForm();$('mTipo').value=t;syncCat();$('mCon').focus()}catch(err){msg('No se pudo guardar el movimiento. Probá de nuevo.')}});
+$('mCan').addEventListener('click',resetForm);
+$('mDel').addEventListener('click',async()=>{if($('mDel').textContent==='Borrar'){$('mDel').textContent='¿Seguro? Tocá de nuevo';return}
+  try{await del('movs/'+editId)}catch(e){msg('No se pudo borrar.')}resetForm()});
+function editar(id){const m=S.movs[id];if(!m)return;editId=id;$('fDia').value=m.fecha;curMes=m.fecha.slice(0,7);
+  $('mTipo').value=m.tipo;$('mCon').value=m.concepto;$('mCat').value=m.categoria||'Otros';$('mMon').value=m.monto;syncCat();
+  $('mTit').textContent='Corregir movimiento';$('mGo').textContent='Guardar cambios';$('mCan').hidden=false;$('mDel').hidden=false;
+  location.hash='dia';render();$('mMon').focus()}
+document.addEventListener('click',e=>{const tr=e.target.closest('tr.edit');if(!tr)return;
+  if(tr.dataset.id)editar(tr.dataset.id);else if(tr.dataset.f){$('fDia').value=tr.dataset.f;resetForm();location.hash='dia';render()}});
+$('mes').addEventListener('change',()=>{curMes=$('mes').value;render()});
+['qTx','qCat','qTipo'].forEach(i=>$(i).addEventListener('input',renderMov));
+$('cpy').addEventListener('click',async()=>{const rows=window._rows||[];
+  const txt=['Fecha\tVentas efectivo\tVentas POS\tVenta total\tGastos caja\tBanco a caja\tGastos banco',...rows.map(([f,r])=>f.split('-').reverse().join('/')+'\t'+r.join('\t'))].join('\n');
+  try{await navigator.clipboard.writeText(txt);$('cpy').textContent='Copiado'}catch(e){$('cpy').textContent='No se pudo copiar'}setTimeout(()=>$('cpy').textContent='Copiar para Excel',2000)});
+$('gC').addEventListener('click',async()=>{try{await put('config/main',{desde:$('cDesde').value||today(),saldoCaja:+$('cCaja').value||0,saldoBanco:+$('cBanco').value||0});$('cOk').textContent='Guardado.'}catch(e){$('cOk').textContent='No se pudo guardar.'}document.activeElement.blur();render()});
+$('bak').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='respaldo-finanzas-'+today()+'.json';a.click();$('bOk').textContent='Descargado.'});
+$('imp').addEventListener('click',()=>$('impF').click());
+$('impF').addEventListener('change',async()=>{const f=$('impF').files[0];if(!f)return;$('iOk').textContent='Importando…';
+  try{const J=JSON.parse(await f.text());const V=Array.isArray(J.ventas)?J.ventas:Object.values(J.ventas||{});const M=Array.isArray(J.movs)?J.movs:Object.values(J.movs||{});
+    const all=[...V.map(v=>['ventas/'+v.fecha,v]),...M.map((m,i)=>['movs/'+nid()+i,{...m,ts:m.ts||i+1}])];if(J.cfg&&Object.keys(J.cfg).length)all.push(['config/main',J.cfg]);Object.entries(J.cierres||{}).forEach(([k,v])=>all.push(['cierres/'+k,v]));
+    for(let i=0;i<all.length;i+=400){const b=writeBatch(fdb);all.slice(i,i+400).forEach(([p,d])=>b.set(ref(p),d));await b.commit()}
+    const ms=[...V.map(v=>v.fecha),...M.map(m=>m.fecha)].sort();if(ms.length){curMes=ms[0].slice(0,7)}
+    $('iOk').textContent=`Listo: ${V.length} días de ventas y ${M.length} movimientos.`;render()}catch(e){$('iOk').textContent='No se pudo importar: '+(e.code||e.message)}
+  $('impF').value=''});
+
+syncCat();render();
+
+['ciRC','ciRB'].forEach(i=>$(i).addEventListener('input',renderCierre));
+$('ciGo').addEventListener('click',async()=>{const s=saldos(finMes(curMes),curMes),rc=$('ciRC').value,rb=$('ciRB').value;
+  if(rc===''||rb===''){$('ciOk').textContent='Completá el efectivo real y el saldo real del banco.';return}
+  try{await put('cierres/'+curMes,{mes:curMes,calcCaja:s.caja,calcBanco:s.banco,realCaja:+rc,realBanco:+rb,ajCaja:+rc-s.caja,ajBanco:+rb-s.banco,ts:Date.now()});$('ciOk').textContent='Mes cerrado. Los saldos quedan como lo real.'}catch(e){$('ciOk').textContent='No se pudo guardar.'}});
+$('ciDel').addEventListener('click',async()=>{if($('ciDel').textContent==='Deshacer cierre'){$('ciDel').textContent='¿Seguro? Tocá de nuevo';return}
+  try{await deleteDoc(ref('cierres/'+curMes))}catch(e){}$('ciDel').textContent='Deshacer cierre';$('ciRC').value='';$('ciRB').value='';render()});
+// login y datos
+let unsubs=[];
+function stop(){unsubs.forEach(u=>u());unsubs=[];S={ventas:{},movs:{},cfg:{},cierres:{}};loaded={v:false,m:false}}
+function start(){
+  const err=e=>msg(e.code==='permission-denied'?'Firebase no deja leer las finanzas: faltan las reglas de fin_ventas, fin_movs, fin_config y fin_cierres.':'Error leyendo datos: '+(e.code||e.message));
+  unsubs.push(onSnapshot(collection(fdb,COL.ventas),{includeMetadataChanges:true},s=>{S.ventas={};s.docs.forEach(d=>S.ventas[d.id]=d.data());if(!s.metadata.fromCache)loaded.v=true;render()},err));
+  unsubs.push(onSnapshot(collection(fdb,COL.movs),{includeMetadataChanges:true},s=>{S.movs={};s.docs.forEach(d=>S.movs[d.id]=d.data());if(!s.metadata.fromCache)loaded.m=true;render()},err));
+  unsubs.push(onSnapshot(ref('config/main'),s=>{if(s.exists())S.cfg={...S.cfg,...s.data()};render()},()=>{}));
+  unsubs.push(onSnapshot(collection(fdb,COL.cierres),s=>{S.cierres={};s.docs.forEach(d=>S.cierres[d.id]=d.data());render()},err));
+}
+$('lf').addEventListener('submit',async e=>{e.preventDefault();const p=$('lPass').value;$('lErr').textContent='';if(!p){$('lErr').textContent='Ingresá la contraseña.';return}
+  $('lBtn').disabled=true;try{await signInWithEmailAndPassword(auth,CUENTA,p);$('lPass').value=''}catch(e){const c=e.code||'';
+  $('lErr').textContent=c.includes('invalid-credential')||c.includes('wrong-password')?'Contraseña incorrecta.':c.includes('too-many')?'Demasiados intentos. Esperá unos minutos.':c.includes('network')?'Sin conexión a internet.':'No se pudo ingresar.'}finally{$('lBtn').disabled=false}});
+$('salir').addEventListener('click',e=>{e.preventDefault();signOut(auth)});
+onAuthStateChanged(auth,u=>{stop();if(u){$('login').style.display='none';$('app').style.display='block';msg('');start();render()}else{$('app').style.display='none';$('login').style.display='flex';$('lPass').focus()}});
+}
+</script>
+</body>
+</html>
