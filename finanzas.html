@@ -37,7 +37,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 #app{display:none}
 .hd a{color:var(--mut);font-size:14px}
 </style>
-<div id="login"><form class="c" id="lf"><h1 class="big">Finanzas</h1><p>Veterinaria Romero. Misma contraseña que el sistema del mutualismo.</p>
+<div id="login"><form class="c" id="lf"><h1 class="big">Finanzas</h1><p>Veterinaria Romero. Acceso solo con el usuario de finanzas.</p>
+<input type="email" id="lMail" placeholder="Mail" autocomplete="username">
 <input type="password" id="lPass" placeholder="Contraseña" autocomplete="current-password"><button id="lBtn" type="submit">Ingresar</button><div id="lErr"></div></form></div>
 <div id="app">
 <style>
@@ -192,7 +193,7 @@ tr.edit{cursor:pointer}tr.edit:hover td{background:var(--soft)}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc, setDoc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
-const fbApp = initializeApp({apiKey:"AIzaSyAxDsUtsZMCrSyUIwYtwgKkl_ywsfe752s",authDomain:"veterina-romero.firebaseapp.com",projectId:"veterina-romero",storageBucket:"veterina-romero.firebasestorage.app",messagingSenderId:"662524284862",appId:"1:662524284862:web:30728ce0fcc38e4a9ab3ef"});
+const fbApp = initializeApp({apiKey:"AIzaSyAxDsUtsZMCrSyUIwYtwgKkl_ywsfe752s",authDomain:"veterina-romero.firebaseapp.com",projectId:"veterina-romero",storageBucket:"veterina-romero.firebasestorage.app",messagingSenderId:"662524284862",appId:"1:662524284862:web:30728ce0fcc38e4a9ab3ef"},"finanzas");
 let fdb; try{ fdb=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}) }catch(e){ fdb=initializeFirestore(fbApp,{}) }
 const auth=getAuth(fbApp); const CUENTA='app@veterinariaromero.uy';
 const COL={ventas:'fin_ventas',movs:'fin_movs',config:'fin_config',cierres:'fin_cierres'};
@@ -375,17 +376,18 @@ $('ciDel').addEventListener('click',async()=>{if($('ciDel').textContent==='Desha
 let unsubs=[];
 function stop(){unsubs.forEach(u=>u());unsubs=[];S={ventas:{},movs:{},cfg:{},cierres:{}};loaded={v:false,m:false}}
 function start(){
-  const err=e=>msg(e.code==='permission-denied'?'Firebase no deja leer las finanzas: faltan las reglas de fin_ventas, fin_movs, fin_config y fin_cierres.':'Error leyendo datos: '+(e.code||e.message));
+  const err=e=>msg(e.code==='permission-denied'?'Este usuario no tiene permiso para ver las finanzas (o faltan las reglas en Firebase).':'Error leyendo datos: '+(e.code||e.message));
   unsubs.push(onSnapshot(collection(fdb,COL.ventas),{includeMetadataChanges:true},s=>{S.ventas={};s.docs.forEach(d=>S.ventas[d.id]=d.data());if(!s.metadata.fromCache)loaded.v=true;render()},err));
   unsubs.push(onSnapshot(collection(fdb,COL.movs),{includeMetadataChanges:true},s=>{S.movs={};s.docs.forEach(d=>S.movs[d.id]=d.data());if(!s.metadata.fromCache)loaded.m=true;render()},err));
   unsubs.push(onSnapshot(ref('config/main'),s=>{if(s.exists())S.cfg={...S.cfg,...s.data()};render()},()=>{}));
   unsubs.push(onSnapshot(collection(fdb,COL.cierres),s=>{S.cierres={};s.docs.forEach(d=>S.cierres[d.id]=d.data());render()},err));
 }
-$('lf').addEventListener('submit',async e=>{e.preventDefault();const p=$('lPass').value;$('lErr').textContent='';if(!p){$('lErr').textContent='Ingresá la contraseña.';return}
-  $('lBtn').disabled=true;try{await signInWithEmailAndPassword(auth,CUENTA,p);$('lPass').value=''}catch(e){const c=e.code||'';
-  $('lErr').textContent=c.includes('invalid-credential')||c.includes('wrong-password')?'Contraseña incorrecta.':c.includes('too-many')?'Demasiados intentos. Esperá unos minutos.':c.includes('network')?'Sin conexión a internet.':'No se pudo ingresar.'}finally{$('lBtn').disabled=false}});
+$('lf').addEventListener('submit',async e=>{e.preventDefault();const p=$('lPass').value,em=$('lMail').value.trim().toLowerCase();$('lErr').textContent='';if(!em||!p){$('lErr').textContent='Ingresá mail y contraseña.';return}
+  if(em===CUENTA){$('lErr').textContent='Con la cuenta del mutualismo no se puede entrar a finanzas.';return}
+  $('lBtn').disabled=true;try{await signInWithEmailAndPassword(auth,em,p);$('lPass').value=''}catch(e){const c=e.code||'';
+  $('lErr').textContent=c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')||c.includes('invalid-email')?'Mail o contraseña incorrectos.':c.includes('too-many')?'Demasiados intentos. Esperá unos minutos.':c.includes('network')?'Sin conexión a internet.':'No se pudo ingresar.'}finally{$('lBtn').disabled=false}});
 $('salir').addEventListener('click',e=>{e.preventDefault();signOut(auth)});
-onAuthStateChanged(auth,u=>{stop();if(u){$('login').style.display='none';$('app').style.display='block';msg('');start();render()}else{$('app').style.display='none';$('login').style.display='flex';$('lPass').focus()}});
+onAuthStateChanged(auth,u=>{stop();if(u&&u.email===CUENTA){signOut(auth);return}if(u){$('login').style.display='none';$('app').style.display='block';msg('');start();render()}else{$('app').style.display='none';$('login').style.display='flex';($('lMail').value?$('lPass'):$('lMail')).focus()}});
 }
 </script>
 </body>
