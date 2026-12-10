@@ -6,7 +6,7 @@
 <title>Finanzas · Veterinaria Romero</title>
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: libro de caja serio y claro, para usar todos los días
    IDEA: un horario suizo de caja: cifras grandes colgando a la izquierda, reglas negras
@@ -189,6 +189,60 @@ tr.edit{cursor:pointer}tr.edit:hover td{background:var(--soft)}
 </section>
 </main>
 </div>
+<style>
+/* ── v2 estética igual al mutualismo ── */
+:root,:root[data-theme]{color-scheme:light;--bg:#F3F5F9;--ink:#1A2233;--mut:#5A6478;--line:#E1E6EF;--red:#C62828;--soft:#EEF2F8}
+body{font-family:'Nunito Sans',Arial,sans-serif;background:#F3F5F9;color:#1A2233}
+h1,h2,.big{font-stretch:100%;font-weight:800;letter-spacing:0}
+header.band{max-width:1180px;padding:20px 20px 0}
+.top{border-top:0}
+.top .hd{background:#1B3A6B;color:#fff;border-radius:18px;padding:16px 22px}
+.top .hd h1{font-size:24px}
+.top .hd p,.top .hd p a,.top .hd label{color:rgba(255,255,255,.85)}
+.top .hd select{border:0;border-radius:10px;padding:0 12px;font:700 16px 'Nunito Sans',sans-serif;color:#1A2233;background:#fff}
+.sal{gap:14px;border-top:0;margin-top:16px}
+.sal div,.sal div:nth-child(2),.sal div:last-child{border:0;border-radius:18px;padding:18px 20px;color:#fff}
+.sal div:nth-child(1){background:#1E8E5A;box-shadow:0 6px 16px rgba(30,142,90,.25)}
+.sal div:nth-child(2){background:#2F5DB8;box-shadow:0 6px 16px rgba(47,93,184,.25)}
+.sal div:nth-child(3){background:#fff;color:#1A2233;border:2px solid #D5DCE8}
+.sal span{color:inherit;opacity:.9;font-size:15px;font-weight:700}
+.sal b{font-stretch:100%;font-size:clamp(24px,3.4vw,34px)}
+.sal div:nth-child(-n+2) b.neg{color:#FFE1E1}
+.tabs{gap:10px;border-bottom:0;margin-top:16px}
+.tabs a{border:2px solid #D5DCE8;border-radius:14px;background:#fff;font-weight:700;display:flex;align-items:center;min-height:48px;padding:0 18px}
+.tabs a[aria-current]{background:#1B3A6B;border-color:#1B3A6B;color:#fff}
+.msg{border-left:0;border-radius:14px;background:#FFF6DA;color:#6B5000}
+main.band{max-width:1180px;padding:20px}
+.f input,.f select,.ci input,#login input{background:#fff}
+.grid2>div>h2,.view>h2{margin-left:2px}
+h2{font-size:22px}
+.box{background:#fff;border-top:0;border:1px solid #E1E6EF;border-radius:18px;padding:18px 20px}
+.f label{font-weight:700;color:#3A4458}
+.f input,.f select,.ci input{border:2px solid #D5DCE8;border-radius:12px;min-height:48px;font:600 16px 'Nunito Sans',sans-serif}
+.f input:focus,.f select:focus,.ci input:focus{outline:0;border-color:#1B3A6B}
+.btn{border-radius:12px;min-height:48px;background:#1B3A6B;font-family:'Nunito Sans',sans-serif}
+.btn.l{border:2px solid #D5DCE8;color:#1A2233;background:#fff}
+.btn.r{background:#C62828}
+#gV,#mGo{background:#1E8E5A}
+.kp{gap:12px;border-top:0}
+.kp div{background:#fff;border:1px solid #E1E6EF;border-radius:16px;padding:14px 16px}
+.kp b{font-stretch:100%}
+th{border-bottom:2px solid #E1E6EF;color:#5A6478}
+td{border-bottom:1px solid #EEF1F6}
+tfoot td{border-top:2px solid #E1E6EF}
+tr.edit:hover td{background:#F3F7FF}
+.bars .t{background:#EEF2F8;border-radius:8px;overflow:hidden;height:16px}
+.bars .t i{background:#2F5DB8;border-radius:8px}
+.bars .t i.r{background:#E0605A}
+.ci .l{border-bottom:1px solid #EEF1F6}
+#login{background:#F3F5F9}
+#login .c{background:#fff;border-top:0;border-radius:18px;padding:28px;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+#login h1{color:#1B3A6B}
+#login input{border:2px solid #D5DCE8;border-radius:12px;min-height:48px}
+#login button{border-radius:12px;background:#1B3A6B;color:#fff;min-height:48px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #2F5DB8}
+@media(max-width:600px){header.band{padding:12px 12px 0}main.band{padding:14px 12px}.sal{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sal div:nth-child(3){grid-column:1/-1}.sal b{font-size:22px}.sal div,.sal div:nth-child(2),.sal div:last-child{padding:14px 16px;border-bottom:0}.tabs a{min-height:44px;padding:0 14px}}
+</style>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc, setDoc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
