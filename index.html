@@ -209,6 +209,17 @@ table { font-size:15px; }
 .t-rojo { border-color:#F2B8B5; }
 @media (max-width:760px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .tile { min-height:118px; padding:14px; } .tile .tt { font-size:19px; } .tile .ts { font-size:13px; } .tile .num { font-size:30px; } .tile svg { width:32px; height:32px; } .home-busca { height:56px; } .home-busca input { font-size:17px; } .tab { min-height:44px; padding:0 14px; font-size:15px; } }
 @media (prefers-reduced-motion:reduce) { .tile { transition:none; } }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 8px; }
+.chip { min-height:42px; padding:0 14px; border-radius:12px; border:2px solid #D5DCE8; background:#fff; color:#1A2233; font:700 15px 'Nunito Sans',sans-serif; cursor:pointer; }
+.chip.on { background:#0E8C93; border-color:#0E8C93; color:#fff; }
+.mic-wrap { position:relative; }
+.mic-wrap textarea { padding-right:58px; }
+.mic { position:absolute; right:8px; bottom:10px; width:44px; height:44px; border-radius:50%; border:0; background:#0E8C93; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.mic.rec { background:#C62828; animation:pulso 1s infinite; }
+@keyframes pulso { 50% { opacity:.6; } }
+details.mas { border:2px dashed #D5DCE8; border-radius:14px; padding:10px 14px; margin:6px 0 12px; }
+details.mas summary { cursor:pointer; font-weight:800; color:#1B3A6B; min-height:32px; display:flex; align-items:center; }
+details.mas[open] summary { margin-bottom:10px; }
 @media (max-width:760px) { .header { padding:12px 16px; } .header-right { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; text-align:left; } .header-right .user-box, .header-right .sync-status { margin-top:0; } }
 </style>
 </head>
@@ -2047,8 +2058,59 @@ window.waFicha = function() {
 };
 
 // ── REGISTROS ────────────────────────────────────────────
+const ESENCIALES = {
+  consulta: ['motivo','peso','temp','examen','receta','proxima'],
+  vacuna: ['vacuna','peso','proxima'],
+  desparasitacion: ['tipoDesp','producto','peso','proxima'],
+  cirugia: ['procedimiento','peso','descripcion','receta','proxima'],
+  estudio: ['tipoEstudio','resultado','proxima'],
+  nota: ['titulo','detalle','proxima'],
+};
+const CHIPS_CAMPO = { motivo: ['Control','Vómitos','Diarrea','Piel / picazón','Cojera','Oídos','Decaimiento','No come'] };
+const HAY_DICTADO = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+function chipsHtml(k, opts, v) {
+  return `<div class="chips" data-chips="${k}">${opts.filter(o => o).map(o => `<button type="button" class="chip ${o===v?'on':''}" data-v="${esc(o)}" onclick="elegirChip('${k}', this)">${esc(o)}</button>`).join('')}</div>`;
+}
+function proxChipsHtml() {
+  return `<div class="chips">${[['15 días',0,15],['1 mes',1,0],['3 meses',3,0],['6 meses',6,0],['1 año',12,0],['Sin control',-1,0]].map(([l,mm,d]) =>
+    `<button type="button" class="chip" onclick="proxRapida(${mm},${d},this)">${l}</button>`).join('')}</div>`;
+}
+window.elegirChip = function(k, b) {
+  const el = $('rg-'+k); if (!el) return;
+  const box = b.parentElement, on = b.classList.contains('on');
+  box.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+  if (on) { el.value = ''; } else { b.classList.add('on'); el.value = b.dataset.v; }
+};
+window.proxRapida = function(meses, dias, b) {
+  const el = $('rg-proxima'); if (!el) return;
+  b.parentElement.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  if (meses < 0) { el.value = ''; return; }
+  const f = $('rg-fecha').value || hoyISO();
+  if (dias) { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() + dias); el.value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  else el.value = sumarMeses(f, meses);
+};
+let dictando = null;
+window.dictar = function(k, b) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+  if (dictando) { dictando.stop(); return; }
+  const r = new SR(); r.lang = 'es-UY'; r.continuous = true; r.interimResults = false;
+  const el = $('rg-'+k);
+  r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { const t = e.results[i][0].transcript.trim(); el.value = (el.value ? el.value.replace(/\s+$/,'') + ' ' : '') + t.charAt(0).toUpperCase() + t.slice(1) + '.'; } };
+  r.onend = () => { b.classList.remove('rec'); dictando = null; };
+  r.onerror = () => { b.classList.remove('rec'); dictando = null; };
+  dictando = r; b.classList.add('rec'); r.start();
+};
+const MIC_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>';
 function campoHtml([k, lbl, tipo, opts], val) {
   const v = val ?? '';
+  if (tipo === 'area' && HAY_DICTADO) return `<div class="form-group full"><label>${esc(lbl)}</label><div class="mic-wrap"><textarea id="rg-${k}" rows="3">${esc(v)}</textarea><button type="button" class="mic" title="Dictar" aria-label="Dictar ${esc(lbl)}" onclick="dictar('${k}', this)">${MIC_SVG}</button></div></div>`;
+  if ((tipo === 'sel' || tipo === 'list') && opts.filter(o=>o).length <= 8) {
+    const inp = tipo === 'sel' ? `<select id="rg-${k}" style="display:none">${(opts.includes('') ? opts : ['', ...opts]).map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(o||'—')}</option>`).join('')}</select>`
+      : `<input type="text" id="rg-${k}" value="${esc(v)}" placeholder="O escribí otra">`;
+    return `<div class="form-group full"><label>${esc(lbl)}</label>${chipsHtml(k, opts, v)}${inp}</div>`;
+  }
+  if (CHIPS_CAMPO[k]) return `<div class="form-group full"><label>${esc(lbl)}</label>${chipsHtml(k, CHIPS_CAMPO[k], v)}<input type="text" id="rg-${k}" value="${esc(v)}" placeholder="O escribí el motivo"></div>`;
+  if (tipo === 'date' && k === 'proxima') return `<div class="form-group full"><label>${esc(lbl)}</label>${proxChipsHtml()}<input type="date" id="rg-${k}" value="${esc(v)}" style="max-width:240px"></div>`;
   if (tipo === 'area') return `<div class="form-group full"><label>${esc(lbl)}</label><textarea id="rg-${k}" rows="3">${esc(v)}</textarea></div>`;
   if (tipo === 'sel') return `<div class="form-group"><label>${esc(lbl)}</label><select id="rg-${k}">${opts.map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(o||'—')}</option>`).join('')}</select></div>`;
   if (tipo === 'list') return `<div class="form-group"><label>${esc(lbl)}</label><input type="text" id="rg-${k}" list="dl-${k}" value="${esc(v)}" placeholder="Elegí o escribí"><datalist id="dl-${k}">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>`;
@@ -2071,17 +2133,23 @@ function abrirFormRegistro(tipo, r) {
   const vetHtml = VETS.length || r?.veterinario
     ? `<div class="form-group"><label>Veterinario/a</label><select id="rg-veterinario">${vetOpts.map(v=>`<option value="${esc(v)}" ${v===(r?.veterinario||'')?'selected':''}>${esc(v||'—')}</option>`).join('')}</select></div>`
     : `<div class="form-group"><label>Veterinario/a</label><input type="text" id="rg-veterinario" placeholder="Cargá la lista en ⚙️ Configuración"></div>`;
+  const valor = c => r ? r[c[0]] : (c[0]==='proxima' ? proximaSugerida(tipo, fecha) : '');
+  const es = ESENCIALES[tipo] || CAMPOS_REG[tipo].map(c => c[0]);
+  const esen = es.map(k => CAMPOS_REG[tipo].find(c => c[0] === k)).filter(Boolean);
+  const resto = CAMPOS_REG[tipo].filter(c => !es.includes(c[0]));
+  const restoLleno = r && resto.some(c => r[c[0]] !== undefined && r[c[0]] !== '' && r[c[0]] !== null);
   $('reg-titulo').textContent = `${TIPOS_REG[tipo].ico} ${r ? 'Editar' : 'Nueva'} ${TIPOS_REG[tipo].lbl.toLowerCase()} — ${m?.nombre||''}`;
   $('reg-form').innerHTML = `<div class="form-row">
       <div class="form-group"><label>Fecha</label><input type="date" id="rg-fecha" value="${esc(fecha)}" onchange="sugerirProxima()"></div>
       ${vetHtml}
     </div>
-    <div class="form-row">${CAMPOS_REG[tipo].map(c => campoHtml(c, r ? r[c[0]] : (c[0]==='proxima' ? proximaSugerida(tipo, fecha) : ''))).join('')}</div>
-    <div class="section-divider">📎 Archivos (fotos, PDF)</div>
+    <div class="form-row">${esen.map(c => campoHtml(c, valor(c))).join('')}</div>
+    ${resto.length ? `<details class="mas" ${restoLleno ? 'open' : ''}><summary>➕ Más datos (opcional)</summary><div class="form-row">${resto.map(c => campoHtml(c, valor(c))).join('')}</div></details>` : ''}
+    <details class="mas" ${(r?.adjuntos||[]).length ? 'open' : ''}><summary>📎 Agregar fotos o PDF</summary>
     <div id="rg-adj-exist" class="adj-chips"></div>
     <input type="file" id="rg-files" multiple accept="image/*,application/pdf" onchange="listarArchivosNuevos()">
     <div id="rg-adj-nuevos" style="font-size:13px;color:#555;margin-top:4px"></div>
-    <div style="font-size:12px;color:#888;margin-top:4px">En el celular podés sacar la foto en el momento. Las fotos se comprimen solas; los PDF pueden pesar hasta 700 KB.</div>`;
+    <div style="font-size:12px;color:#888;margin-top:4px">En el celular podés sacar la foto en el momento. Las fotos se comprimen solas; los PDF pueden pesar hasta 700 KB.</div></details>`;
   regEditando.adjuntos = [...(r?.adjuntos || [])];
   regEditando.borrar = [];
   renderAdjExistentes();
@@ -2155,7 +2223,7 @@ window.editarRegistro = function(id) {
   const r = fichaRegs.find(x => x.id === id);
   if (r) abrirFormRegistro(r.tipo, r);
 };
-window.cerrarRegistro = function() { $('reg-overlay').classList.remove('visible'); regEditando = null; };
+window.cerrarRegistro = function() { if (dictando) dictando.stop(); $('reg-overlay').classList.remove('visible'); regEditando = null; };
 
 window.guardarRegistro = async function() {
   if (guardando || !regEditando || !fichaActual) return;
