@@ -889,7 +889,7 @@ function asignarIdsMascotas() {
 
 function initData() {
   unsubs.push(onSnapshot(collection(db,'agenda'), snap => {
-    agenda = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    agenda = snap.docs.map(d => { const t = { id:d.id, ...d.data() }; if (t.tipo === 'Baño') t.tipo = 'Peluquería'; return t; });
     agendaLoaded = true; renderAgenda(); renderAgHoy();
   }, () => { const e = $('ag-hoy'); if (e) e.innerHTML = '<div class="empty">No se pudo leer la agenda (revisá las reglas de Firebase).</div>'; }));
   unsubs.push(onSnapshot(doc(db,'config','veterinarios'), snap => {
@@ -956,7 +956,7 @@ function syncTiles() {
 
 // ── AGENDA ───────────────────────────────────────────────
 let agenda = [], agendaLoaded = false, agFecha = hoyISO(), agModo = 'dia', turnoEdit = null, turnoSel = null, tuTipo = 'Consulta', tuDur = 30;
-const TIPOS_TURNO = { 'Consulta':'#0E8C93', 'Vacuna':'#1E8E5A', 'Peluquería':'#C2185B', 'Baño':'#7B4FC9', 'Cirugía':'#C62828', 'Control':'#2F5DB8', 'Otro':'#5A6478' };
+const TIPOS_TURNO = { 'Consulta':'#0E8C93', 'Vacuna':'#1E8E5A', 'Peluquería':'#C2185B', 'Cirugía':'#C62828', 'Control':'#2F5DB8', 'Otro':'#5A6478' };
 const DURS = [15, 30, 45, 60, 90, 120];
 const colorTipo = t => TIPOS_TURNO[t] || '#5A6478';
 const isoDe = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
