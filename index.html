@@ -1096,7 +1096,7 @@ window.guardarTurno = async function() {
     datos = { ...base, socioId: turnoSel.socioId, mascotaId: turnoSel.mascotaId, mascota: m?.nombre || '', tutor: s?.nombre || '', tel: s?.tel || '' };
   } else {
     const mascota = $('tu-mascota').value.trim(), tutor = $('tu-tutor').value.trim();
-    if (!mascota && !tutor) { alert('Elegí una mascota o escribí al menos el nombre de la mascota o del dueño.'); return; }
+    if (!mascota && !tutor) { alert('Elegí una mascota o escribí al menos el nombre de la mascota o del tutor.'); return; }
     datos = { ...base, socioId: '', mascotaId: '', mascota, tutor, tel: $('tu-tel').value.trim() };
   }
   const choque = choquesTurno(fecha, hora, tuDur, tuTipo, turnoEdit?.id)[0];
